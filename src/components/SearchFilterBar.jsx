@@ -1,76 +1,105 @@
-export default function SearchFilterBar({
-  categories = [],
-  searchTerm = "",
-  onSearchChange,
-  selectedCategory = "",
-  onCategoryChange,
-  onlyAvailable = false,
-  onToggleAvailable,
-  onlyFavorites = false,
-  onToggleFavorites,
-  onResetFilters,
+import styles from './SearchFilterBar.module.css';
+
+function SearchFilterBar({
+  searchTerm,
+  setSearchTerm,
+  selectedCategory,
+  setSelectedCategory,
+  categories,
+  onlyAvailable,
+  setOnlyAvailable,
+  onlyFavorites,
+  setOnlyFavorites
 }) {
-  const categoryOptions = ["Toutes", ...categories];
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedCategory('Tous');
+    setOnlyAvailable(false);
+    setOnlyFavorites(false);
+  };
 
   return (
-    <section className="filters-bar" aria-label="Recherche et filtres">
-      <input
-        type="text"
-        value={searchTerm}
-        onChange={(e) => onSearchChange(e.target.value)}
-        placeholder="Rechercher par nom, description ou origine..."
-        aria-label="Rechercher un produit"
-      />
+    <section className={styles.filterSection}>
 
-      <div className="category-buttons" role="group" aria-label="Catégories">
-        {categoryOptions.map((category) => {
-          const isActive =
-            category === "Toutes"
-              ? !selectedCategory || selectedCategory === "Toutes"
-              : selectedCategory === category;
+      <div className={styles.top}>
+        <div>
+          <span className={styles.subtitle}>DÉCOUVREZ NOS PRODUITS</span>
+          <h2>Explorez notre marché</h2>
+          <p>Trouvez facilement les meilleurs produits de Rhamna.</p>
+        </div>
+      </div>
 
-          return (
+      <div className={styles.searchBox}>
+        <span className={styles.searchIcon}>⌕</span>
+
+        <input
+          type="text"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Rechercher par nom, description ou origine..."
+        />
+
+        {searchTerm && (
+          <button
+            className={styles.clearSearch}
+            onClick={() => setSearchTerm('')}
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      <div className={styles.categorySection}>
+        <h3>Catégories</h3>
+
+        <div className={styles.categories}>
+          {categories.map((category) => (
             <button
               key={category}
-              type="button"
-              onClick={() =>
-                onCategoryChange(category === "Toutes" ? "" : category)
-              }
-              style={{
-                backgroundColor: isActive ? "#1b5e20" : "#f3f4f6",
-                color: isActive ? "#ffffff" : "#111827",
-                border: isActive ? "1px solid #1b5e20" : "1px solid #d1d5db",
-                fontWeight: isActive ? "700" : "400",
-                cursor: "pointer",
-              }}
+              className={`${styles.categoryButton} ${
+                selectedCategory === category ? styles.active : ''
+              }`}
+              onClick={() => setSelectedCategory(category)}
             >
               {category}
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
-      <label>
-        <input
-          type="checkbox"
-          checked={onlyAvailable}
-          onChange={onToggleAvailable}
-        />
-        En stock uniquement
-      </label>
+      <div className={styles.bottom}>
+        <div className={styles.options}>
 
-      <label>
-        <input
-          type="checkbox"
-          checked={onlyFavorites}
-          onChange={onToggleFavorites}
-        />
-        Favoris uniquement
-      </label>
+          <label className={styles.checkbox}>
+            <input
+              type="checkbox"
+              checked={onlyAvailable}
+              onChange={(e) => setOnlyAvailable(e.target.checked)}
+            />
+            <span>En stock uniquement</span>
+          </label>
 
-      <button type="button" onClick={onResetFilters}>
-        Réinitialiser
-      </button>
+          <label className={styles.checkbox}>
+            <input
+              type="checkbox"
+              checked={onlyFavorites}
+              onChange={(e) => setOnlyFavorites(e.target.checked)}
+            />
+            <span>Favoris uniquement</span>
+          </label>
+
+        </div>
+
+        <button
+          className={styles.resetButton}
+          onClick={resetFilters}
+        >
+          ↺ Réinitialiser
+        </button>
+      </div>
+
     </section>
   );
 }
+
+export default SearchFilterBar;
