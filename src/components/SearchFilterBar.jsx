@@ -1,105 +1,114 @@
-import styles from './SearchFilterBar.module.css';
-
-function SearchFilterBar({
-  searchTerm,
-  setSearchTerm,
-  selectedCategory,
-  setSelectedCategory,
-  categories,
-  onlyAvailable,
-  setOnlyAvailable,
-  onlyFavorites,
-  setOnlyFavorites
+export default function SearchFilterBar({
+  categories = [],
+  searchTerm = "",
+  onSearchChange,
+  selectedCategory = "",
+  onCategoryChange,
+  onlyAvailable = false,
+  onToggleAvailable,
+  onlyFavorites = false,
+  onToggleFavorites,
+  onResetFilters,
 }) {
-  const resetFilters = () => {
-    setSearchTerm('');
-    setSelectedCategory('Tous');
-    setOnlyAvailable(false);
-    setOnlyFavorites(false);
+  const categoryOptions = ["Toutes", ...categories];
+  const trimmedSearch = searchTerm.trim();
+  const hasActiveFilters =
+    Boolean(trimmedSearch) ||
+    Boolean(selectedCategory && selectedCategory !== "Toutes") ||
+    Boolean(onlyAvailable) ||
+    Boolean(onlyFavorites);
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Escape" && searchTerm) {
+      onSearchChange("");
+    }
   };
 
   return (
-    <section className={styles.filterSection}>
-
-      <div className={styles.top}>
-        <div>
-          <span className={styles.subtitle}>DÉCOUVREZ NOS PRODUITS</span>
-          <h2>Explorez notre marché</h2>
-          <p>Trouvez facilement les meilleurs produits de Rhamna.</p>
-        </div>
-      </div>
-
-      <div className={styles.searchBox}>
-        <span className={styles.searchIcon}>⌕</span>
-
+    <section className="filters-bar" aria-label="Recherche et filtres">
+      <div className="search-input-group">
         <input
-          type="text"
+          type="search"
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => onSearchChange(e.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder="Rechercher par nom, description ou origine..."
+          aria-label="Rechercher un produit"
         />
-
         {searchTerm && (
           <button
-            className={styles.clearSearch}
-            onClick={() => setSearchTerm('')}
+            type="button"
+            className="clear-search-btn"
+            onClick={() => onSearchChange("")}
+            aria-label="Effacer la recherche"
+            title="Effacer (Échap)"
           >
-            ✕
+            ×
           </button>
         )}
       </div>
 
-      <div className={styles.categorySection}>
-        <h3>Catégories</h3>
+      <div className="category-buttons" role="group" aria-label="Catégories">
+        {categoryOptions.map((category) => {
+          const isActive =
+            category === "Toutes"
+              ? !selectedCategory || selectedCategory === "Toutes"
+              : selectedCategory === category;
 
-        <div className={styles.categories}>
-          {categories.map((category) => (
+          return (
             <button
               key={category}
-              className={`${styles.categoryButton} ${
-                selectedCategory === category ? styles.active : ''
-              }`}
-              onClick={() => setSelectedCategory(category)}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() =>
+                onCategoryChange(category === "Toutes" ? "" : category)
+              }
+              style={{
+                backgroundColor: isActive ? "#1b5e20" : "#f3f4f6",
+                color: isActive ? "#ffffff" : "#111827",
+                border: isActive ? "1px solid #1b5e20" : "1px solid #d1d5db",
+                fontWeight: isActive ? 700 : 400,
+                cursor: "pointer",
+                transition: "background-color 150ms ease, color 150ms ease",
+              }}
             >
               {category}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
-      <div className={styles.bottom}>
-        <div className={styles.options}>
+      <div className="filter-options">
+        <label>
+          <input
+            type="checkbox"
+            checked={onlyAvailable}
+            onChange={onToggleAvailable}
+          />
+          En stock uniquement
+        </label>
 
-          <label className={styles.checkbox}>
-            <input
-              type="checkbox"
-              checked={onlyAvailable}
-              onChange={(e) => setOnlyAvailable(e.target.checked)}
-            />
-            <span>En stock uniquement</span>
-          </label>
-
-          <label className={styles.checkbox}>
-            <input
-              type="checkbox"
-              checked={onlyFavorites}
-              onChange={(e) => setOnlyFavorites(e.target.checked)}
-            />
-            <span>Favoris uniquement</span>
-          </label>
-
-        </div>
+        <label>
+          <input
+            type="checkbox"
+            checked={onlyFavorites}
+            onChange={onToggleFavorites}
+          />
+          Favoris uniquement
+        </label>
 
         <button
-          className={styles.resetButton}
-          onClick={resetFilters}
+          type="button"
+          onClick={onResetFilters}
+          disabled={!hasActiveFilters}
+          style={{
+            opacity: hasActiveFilters ? 1 : 0.55,
+            cursor: hasActiveFilters ? "pointer" : "not-allowed",
+          }}
         >
-          ↺ Réinitialiser
+          Réinitialiser
         </button>
       </div>
-
     </section>
   );
 }
-
-export default SearchFilterBar;
