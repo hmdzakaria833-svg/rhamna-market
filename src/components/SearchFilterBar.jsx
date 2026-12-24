@@ -1,4 +1,3 @@
-
 import styles from './SearchFilterBar.module.css';
 
 function SearchFilterBar({
