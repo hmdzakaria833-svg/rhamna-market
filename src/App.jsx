@@ -1,29 +1,78 @@
+
 import { useState } from 'react';
 
-import { products } from './data/products';
+import { products as initialProducts } from './data/products';
+
 import Header from './components/Header';
+import SearchFilterBar from './components/SearchFilterBar';
+import ProductList from './components/ProductList';
+import ProductDetail from './components/ProductDetail';
+import AddProduct from './components/AddProduct';
 import Footer from './components/Footer';
 
-function App() {
-  // États de l'application
-  const [searchTerm] = useState('');
-  const [selectedCategory] = useState('Tous');
-  const [onlyAvailable] = useState(false);
-  const [onlyFavorites] = useState(false);
-  const [selectedProduct] = useState(null);
-  const [favorites] = useState([]);
+import './App.css';
 
-  // Filtrage combiné des produits
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch = (
-      product.name +
-      ' ' +
-      product.description +
-      ' ' +
-      product.origin
-    )
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+function App() {
+  // Products
+  const [allProducts, setAllProducts] = useState(initialProducts);
+
+  // Search and filters
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Tous');
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+
+  // Product details
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Favorites
+  const [favorites, setFavorites] = useState([]);
+
+  // Add product modal
+  const [showAddProduct, setShowAddProduct] = useState(false);
+
+  // Categories
+  const categories = [
+    'Tous',
+    ...new Set(allProducts.map((product) => product.category))
+  ];
+
+  // Reset all filters
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedCategory('Tous');
+    setOnlyAvailable(false);
+    setOnlyFavorites(false);
+  };
+
+  // Add or remove favorite
+  const toggleFavorite = (id) => {
+    setFavorites((previousFavorites) =>
+      previousFavorites.includes(id)
+        ? previousFavorites.filter((item) => item !== id)
+        : [...previousFavorites, id]
+    );
+  };
+
+  // Add new product
+  const handleAddProduct = (newProduct) => {
+    setAllProducts((previousProducts) => [
+      newProduct,
+      ...previousProducts
+    ]);
+
+    setSelectedProduct(null);
+    resetFilters();
+  };
+
+  // Combined filtering
+  const filteredProducts = allProducts.filter((product) => {
+    const search = searchTerm.toLowerCase().trim();
+
+    const matchesSearch =
+      product.name.toLowerCase().includes(search) ||
+      product.description.toLowerCase().includes(search) ||
+      product.origin.toLowerCase().includes(search);
 
     const matchesCategory =
       selectedCategory === 'Tous' ||
@@ -46,29 +95,75 @@ function App() {
   return (
     <>
       <Header
-        totalProducts={products.length}
+        totalProducts={allProducts.length}
         visibleCount={filteredProducts.length}
         favoritesCount={favorites.length}
       />
 
-      <main className="catalog-layout">
-        <h2>Catalogue des produits</h2>
+      <main className="app-container">
 
-        <p>
-          Produits disponibles : {filteredProducts.length}
-        </p>
+        {/* Catalogue heading and Add Product button */}
+        <div className="add-product-header">
+          <div>
+            <h2>Notre Catalogue</h2>
+            <p>
+              Découvrez les meilleurs produits de RHAMNA MARKET.
+            </p>
+          </div>
 
-        <p>
-          Sélection : {selectedProduct ? selectedProduct.name : 'Aucun produit'}
-        </p>
+          <button
+            className="add-product-btn"
+            onClick={() => setShowAddProduct(true)}
+          >
+            + Ajouter un produit
+          </button>
+        </div>
 
-        <p>
-          Les composants de recherche et du catalogue seront intégrés après
-          les Pull Requests de l'équipe.
-        </p>
+        {/* Search and filters */}
+        <SearchFilterBar
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          selectedCategory={selectedCategory}
+          setSelectedCategory={setSelectedCategory}
+          categories={categories}
+          onlyAvailable={onlyAvailable}
+          setOnlyAvailable={setOnlyAvailable}
+          onlyFavorites={onlyFavorites}
+          setOnlyFavorites={setOnlyFavorites}
+        />
+
+        {/* Product catalog */}
+        <ProductList
+          products={filteredProducts}
+          favorites={favorites}
+          selectedProduct={selectedProduct}
+          onSelectProduct={setSelectedProduct}
+          onToggleFavorite={toggleFavorite}
+          onResetFilters={resetFilters}
+        />
+
+        {/* Selected product details */}
+        {selectedProduct && (
+          <ProductDetail
+            product={selectedProduct}
+            isFavorite={favorites.includes(selectedProduct.id)}
+            onToggleFavorite={toggleFavorite}
+            onClose={() => setSelectedProduct(null)}
+          />
+        )}
+
+        {/* Add product form */}
+        {showAddProduct && (
+          <AddProduct
+            categories={categories}
+            onAddProduct={handleAddProduct}
+            onClose={() => setShowAddProduct(false)}
+          />
+        )}
+
       </main>
 
-      <Footer totalCount={products.length} />
+      <Footer totalCount={allProducts.length} />
     </>
   );
 }
