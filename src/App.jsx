@@ -1,40 +1,71 @@
 import { useState } from 'react';
 
-import { products } from './data/products';
+import { products as initialProducts } from './data/products';
 
 import Header from './components/Header';
 import SearchFilterBar from './components/SearchFilterBar';
 import ProductList from './components/ProductList';
 import ProductDetail from './components/ProductDetail';
+import AddProduct from './components/AddProduct';
 import Footer from './components/Footer';
 
+import './App.css';
+
 function App() {
-  // States
+  // Products
+  const [allProducts, setAllProducts] = useState(initialProducts);
+
+  // Search and filters
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Tous');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
 
+  // Product details
   const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Favorites
   const [favorites, setFavorites] = useState([]);
+
+  // Add product modal
+  const [showAddProduct, setShowAddProduct] = useState(false);
 
   // Categories
   const categories = [
     'Tous',
-    ...new Set(products.map((product) => product.category))
+    ...new Set(allProducts.map((product) => product.category))
   ];
 
-  // Add / Remove favorite
+  // Reset all filters
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedCategory('Tous');
+    setOnlyAvailable(false);
+    setOnlyFavorites(false);
+  };
+
+  // Add or remove favorite
   const toggleFavorite = (id) => {
-    setFavorites((prevFavorites) =>
-      prevFavorites.includes(id)
-        ? prevFavorites.filter((item) => item !== id)
-        : [...prevFavorites, id]
+    setFavorites((previousFavorites) =>
+      previousFavorites.includes(id)
+        ? previousFavorites.filter((item) => item !== id)
+        : [...previousFavorites, id]
     );
   };
 
+  // Add new product
+  const handleAddProduct = (newProduct) => {
+    setAllProducts((previousProducts) => [
+      newProduct,
+      ...previousProducts
+    ]);
+
+    setSelectedProduct(null);
+    resetFilters();
+  };
+
   // Combined filtering
-  const filteredProducts = products.filter((product) => {
+  const filteredProducts = allProducts.filter((product) => {
     const search = searchTerm.toLowerCase().trim();
 
     const matchesSearch =
@@ -62,16 +93,32 @@ function App() {
 
   return (
     <>
-      {/* Header */}
       <Header
-        totalProducts={products.length}
+        totalProducts={allProducts.length}
         visibleCount={filteredProducts.length}
         favoritesCount={favorites.length}
       />
 
       <main className="app-container">
 
-        {/* Search and Filters */}
+        {/* Catalogue heading and Add Product button */}
+        <div className="add-product-header">
+          <div>
+            <h2>Notre Catalogue</h2>
+            <p>
+              Découvrez les meilleurs produits de RHAMNA MARKET.
+            </p>
+          </div>
+
+          <button
+            className="add-product-btn"
+            onClick={() => setShowAddProduct(true)}
+          >
+            + Ajouter un produit
+          </button>
+        </div>
+
+        {/* Search and filters */}
         <SearchFilterBar
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
@@ -84,16 +131,17 @@ function App() {
           setOnlyFavorites={setOnlyFavorites}
         />
 
-        {/* Products */}
+        {/* Product catalog */}
         <ProductList
           products={filteredProducts}
           favorites={favorites}
           selectedProduct={selectedProduct}
           onSelectProduct={setSelectedProduct}
           onToggleFavorite={toggleFavorite}
+          onResetFilters={resetFilters}
         />
 
-        {/* Product Details */}
+        {/* Selected product details */}
         {selectedProduct && (
           <ProductDetail
             product={selectedProduct}
@@ -103,10 +151,18 @@ function App() {
           />
         )}
 
+        {/* Add product form */}
+        {showAddProduct && (
+          <AddProduct
+            categories={categories}
+            onAddProduct={handleAddProduct}
+            onClose={() => setShowAddProduct(false)}
+          />
+        )}
+
       </main>
 
-      {/* Footer */}
-      <Footer totalCount={products.length} />
+      <Footer totalCount={allProducts.length} />
     </>
   );
 }
