@@ -1,29 +1,46 @@
 import { useState } from 'react';
 
 import { products } from './data/products';
+
 import Header from './components/Header';
+import SearchFilterBar from './components/SearchFilterBar';
+import ProductList from './components/ProductList';
+import ProductDetail from './components/ProductDetail';
 import Footer from './components/Footer';
 
 function App() {
-  // États de l'application
-  const [searchTerm] = useState('');
-  const [selectedCategory] = useState('Tous');
-  const [onlyAvailable] = useState(false);
-  const [onlyFavorites] = useState(false);
-  const [selectedProduct] = useState(null);
-  const [favorites] = useState([]);
+  // States
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Tous');
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
 
-  // Filtrage combiné des produits
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [favorites, setFavorites] = useState([]);
+
+  // Categories
+  const categories = [
+    'Tous',
+    ...new Set(products.map((product) => product.category))
+  ];
+
+  // Add / Remove favorite
+  const toggleFavorite = (id) => {
+    setFavorites((prevFavorites) =>
+      prevFavorites.includes(id)
+        ? prevFavorites.filter((item) => item !== id)
+        : [...prevFavorites, id]
+    );
+  };
+
+  // Combined filtering
   const filteredProducts = products.filter((product) => {
-    const matchesSearch = (
-      product.name +
-      ' ' +
-      product.description +
-      ' ' +
-      product.origin
-    )
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+    const search = searchTerm.toLowerCase().trim();
+
+    const matchesSearch =
+      product.name.toLowerCase().includes(search) ||
+      product.description.toLowerCase().includes(search) ||
+      product.origin.toLowerCase().includes(search);
 
     const matchesCategory =
       selectedCategory === 'Tous' ||
@@ -45,29 +62,50 @@ function App() {
 
   return (
     <>
+      {/* Header */}
       <Header
         totalProducts={products.length}
         visibleCount={filteredProducts.length}
         favoritesCount={favorites.length}
       />
 
-      <main className="catalog-layout">
-        <h2>Catalogue des produits</h2>
+      <main className="app-container">
 
-        <p>
-          Produits disponibles : {filteredProducts.length}
-        </p>
+        {/* Search and Filters */}
+        <SearchFilterBar
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          selectedCategory={selectedCategory}
+          setSelectedCategory={setSelectedCategory}
+          categories={categories}
+          onlyAvailable={onlyAvailable}
+          setOnlyAvailable={setOnlyAvailable}
+          onlyFavorites={onlyFavorites}
+          setOnlyFavorites={setOnlyFavorites}
+        />
 
-        <p>
-          Sélection : {selectedProduct ? selectedProduct.name : 'Aucun produit'}
-        </p>
+        {/* Products */}
+        <ProductList
+          products={filteredProducts}
+          favorites={favorites}
+          selectedProduct={selectedProduct}
+          onSelectProduct={setSelectedProduct}
+          onToggleFavorite={toggleFavorite}
+        />
 
-        <p>
-          Les composants de recherche et du catalogue seront intégrés après
-          les Pull Requests de l'équipe.
-        </p>
+        {/* Product Details */}
+        {selectedProduct && (
+          <ProductDetail
+            product={selectedProduct}
+            isFavorite={favorites.includes(selectedProduct.id)}
+            onToggleFavorite={toggleFavorite}
+            onClose={() => setSelectedProduct(null)}
+          />
+        )}
+
       </main>
 
+      {/* Footer */}
       <Footer totalCount={products.length} />
     </>
   );
